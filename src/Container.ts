@@ -1,26 +1,31 @@
 import * as fs from "node:fs";
+const configName: string = "config.json"
 
 class Container {
 
-    private parent_path: string;
-    private folder_name: string;
-    private time_stamp: string;
+    private parentPath: string;
+    private folderName: string;
+    private absolutePath: string;
     private fs: typeof fs;
     private workspace_root: string = "/home/ghibulo/programovani/typescript/ghidoc/workspace"
+    private description: string;
 
     constructor () {
 
         this.fs = fs
-        this.parent_path = ""
-        this.folder_name = ""
-        this.time_stamp = Container.timestamp()
-
+        this.parentPath = ""
+        this.folderName = ""
+        this.description = ""
+        this.absolutePath = ""
     }
-    public say() {
-        console.log(this.time_stamp);
+    private setPaths(parentPath: string, description: string) {
+        this.parentPath = parentPath;
+        this.description = description;
+        this.folderName = Container.timeStamp();
+        this.absolutePath = `${this.workspace_root}/${parentPath}/${this.folderName}`;
     }
 
-    private static timestamp(): string {
+    private static timeStamp(): string {
         const now = new Date();
         const yy = String(now.getFullYear()).slice(-2);
         const MM = String(now.getMonth() + 1).padStart(2, "0");
@@ -69,26 +74,26 @@ class Container {
         });
 
     }
-    public writeJson(): void {
+    public createJson(): void {
 
-        const books =
+        const data =
         {
-            title: "Alli goes to school",
-            genre: "Fiction",
-            type: "Children",
-            pages: 56
+            type: "container",
+            description: this.description
         };
 
-        const jsonData = JSON.stringify(books, null, 2);
+        const jsonData = JSON.stringify(data, null, 2);
         console.log(jsonData)
-
-        fs.writeFile(`${this.workspace_root}/books1.json`, jsonData, 'utf8', (err) => {
-            if (err) {
-                console.error('Error writing to file', err);
-            } else {
-                console.log('Data written to file');
-            }
-        });
+        try {
+            fs.writeFileSync(
+                `${this.absolutePath}/${configName}`,
+                jsonData,
+                'utf8'
+            );
+            console.log('Data written to file');
+        } catch (err) {
+            console.error('Error writing to file', err);
+        }
     }
 
     public readJson(): void {
@@ -102,13 +107,19 @@ class Container {
 
     }
 
+    public createContainer(path: string, description: string): void{
+        console.log(`${path}... ${description}`)
+        this.setPaths(path, description)
+        this.fs.mkdirSync(`${this.absolutePath}`);
+        this.createJson()
+    }
+
 
 }
 
 var test: Container = new Container()
-test.say()
-test.readDir()
-test.writeFile()
-test.writeJson()
-console.log("---read---")
-test.readJson()
+//test.readDir()
+//test.writeFile()
+//console.log("---read---")
+//test.readJson()
+test.createContainer("","angličtina a němčina")
