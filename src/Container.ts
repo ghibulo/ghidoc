@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
-const configName: string = "config.json"
+export const configName: string = "config.json"
 
-interface ContainerConfig {
+export interface ContainerConfig {
     type: string;
     description: string;
     containers: string[];
@@ -9,7 +9,7 @@ interface ContainerConfig {
 }
 
 
-class Container {
+export class Container {
 
     private parentPath: string;
     private folderName: string;
@@ -156,8 +156,8 @@ class Container {
 
 }
 
-var test: Container = new Container()
+//var test: Container = new Container()
 //test.writeFile()
 //console.log("---read---")
 //test.readJson()
-test.createContainer("","angličtina a němčina")
+//test.createContainer("","angličtina a němčina")

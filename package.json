@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/Container.js"
+    "start": "node dist/Manager.js"
   }
 }
