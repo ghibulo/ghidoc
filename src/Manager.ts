@@ -11,7 +11,7 @@ export class Manager {
         this.global = new Global()
         const workspace = this.global.get('workSpaceRoot')
         console.log(`global... ${workspace}`)
-        this.c = new Container();
+        this.c = new Container(this.global);
         this.c.createContainer("","filozofie")
     }
 

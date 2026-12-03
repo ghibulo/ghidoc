@@ -1,156 +1,110 @@
 import * as fs from "node:fs";
-export const configName: string = "config.json"
-
-export interface ContainerConfig {
-    type: string;
-    description: string;
-    containers: string[];
-    documents: string[];
-}
+import { Global } from "./Global.js";
+import {StringNull } from "./Global.js";
+import {StringList} from "./Global.js";
+import {RecordStringList} from "./Global.js";
+import {RecordString} from "./Global.js";
+import {RecordAny} from "./Global.js";
+import {ContainerConfig} from "./Library.js";
+import {Library} from "./Library.js";
+import {ContainerIdentifier} from "./Global.js";
 
 
 export class Container {
 
-    private parentPath: string;
-    private folderName: string;
-    private absolutePath: string;
-    private fs: typeof fs;
-    private workspace_root: string = "/home/ghibulo/programovani/typescript/ghidoc/workspace"
-    private description: string;
+    private parentPath: StringNull;
+    private timeStamp: StringNull;
+    private absolutePath: StringNull;
+    private jsonContent: ContainerConfig | null;
 
-    constructor () {
+    private static fs: typeof fs = fs;
+    private static workspace_root: string;
+    private static configName: string;
 
-        this.fs = fs
-        this.parentPath = ""
-        this.folderName = ""
-        const rootFiles: string[] = this.getGiles(this.workspace_root)
-        if (!(configName in rootFiles)) {
+    constructor (environment: Global) {
 
-            const data:ContainerConfig =
-            {
-                type: "container",
-                description: "ghidocRoot",
-                containers: [],
-                documents: []
-            };
+        Container.fs = fs
+        Container.workspace_root = environment.get('workSpaceRoot')
+        Container.configName = environment.get('configName')
 
-            this.createJson(data, `${this.workspace_root}/${configName}`);
-        }
-        this.description = ""
-        this.absolutePath = ""
+        this.parentPath = "";
+        this.timeStamp = "";
+        this.absolutePath = Container.workspace_root;
+        this.jsonContent = Container.createContainerJson(this.absolutePath, "ghidocRoot");
     }
+
     private setPaths(parentPath: string, description: string) {
         this.parentPath = parentPath;
         this.description = description;
-        this.folderName = Container.timeStamp();
-        this.absolutePath = `${this.workspace_root}/${parentPath}/${this.folderName}`;
+        this.timeStamp = Container.timeStamp();
+        this.absolutePath = `${Container.workspace_root}/${parentPath}/${this.timeStamp}`;
     }
 
-    private static timeStamp(): string {
-        const now = new Date();
-        const yy = String(now.getFullYear()).slice(-2);
-        const MM = String(now.getMonth() + 1).padStart(2, "0");
-        const dd = String(now.getDate()).padStart(2, "0");
-        const HH = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        const ss = String(now.getSeconds()).padStart(2, "0");
-        return `${yy}${MM}${dd}${HH}${mm}${ss}`;
+    public readJson(): ContainerConfig {
+        return Library.readJson(`${this.absolutePath}/${Container.configName}`) as ContainerConfig
     }
 
-    public getGiles(path: string): string[] {
-        const entries = this.fs.readdirSync(
-            path,
-            { withFileTypes: true }
-        );
-
-        return entries
-            .filter(entry => entry.isFile())
-            .map(entry => entry.name);
-    }
-
-    public writeFile(): void {
-
-
-        let md = `
-            This is a New File
-            ==================
-
-            ES6 Template Strings are cool. They honor whitespace.
-
-            * Template Strings
-            * Node File System
-            * Readline CLIs
-        `;
-
-        fs.writeFile(`${this.workspace_root}/javascript.md`, md.trim(), function (err) {
-            if (err) {
-                throw err;
-            }
-            fs.appendFileSync(
-                "javascript.md",
-                "\n\n### Node.js Everyone!"
-            );
-            console.log("Markdown Created");
-        });
-
-    }
-    public createJson(config?: ContainerConfig, path?: string): void {
-        let data:ContainerConfig
-
-        if (config === undefined) {
-            data =
-            {
-                type: "container",
-                description: this.description,
-                containers: [],
-                documents: []
-            };
-        } else {
-            data = config
-        }
-
-        const jsonData = JSON.stringify(data, null, 2);
-        console.log(jsonData)
-        try {
-
-            if (path === undefined) {
-                fs.writeFileSync(
-                    `${this.absolutePath}/${configName}`,
-                    jsonData,
-                    'utf8'
-                );
-            } else {
-                fs.writeFileSync(
-                    path,
-                    jsonData,
-                    'utf8'
-                );
-            }
-            console.log('Data written to file');
-        } catch (err) {
-            console.error('Error writing to file', err);
-        }
-    }
-
-    public readJson<T>(pathParameter?: string): T {
-        if (pathParameter === undefined) {
-            return JSON.parse(fs.readFileSync(`${this.absolutePath}/${configName}`, 'utf8')); 
-        } 
-        return JSON.parse(fs.readFileSync(pathParameter, 'utf8')); 
-    }
-
-    private addContainerItem(configPath: string, folderName: string ):void {
+    private addContainerItem(configPath: string, timeStamp: string ):void {
         var inputData : ContainerConfig = this.readJson<ContainerConfig>(configPath);
-        inputData.containers.push(folderName);
-        this.createJson(inputData, configPath);
+        inputData.containers.push(timeStamp);
+        Container.createJson(inputData, configPath);
     }
 
     public createContainer(path: string, description: string): void{
         console.log(`${path}... ${description}`)
         this.setPaths(path, description)
-        this.fs.mkdirSync(`${this.absolutePath}`);
-        this.addContainerItem(`${this.workspace_root}/${this.parentPath}/${configName}`,this.folderName)
+        Container.fs.mkdirSync(`${this.absolutePath}`);
+        this.addContainerItem(`${this.workspace_root}/${this.parentPath}/${Container.configName}`,this.timeStamp)
         this.createJson()
+    }
+
+    public frontContainer(containerName: ContainerIdentifier) {
+
+        if (this.jsonContent == null) {
+            this.jsonContent = this.readJson()
+        } 
+        if ("timestamp" in containerName) {
+            containerName.timestamp
+        }
+        return this.findByDescription(containerName.description);
+    }
+
+    public static createContainerJson(path: string, description: string) {
+
+        var data:ContainerConfig | null = null
+        Container.fs.mkdirSync(path, { recursive: true });
+        const filesDirectories: RecordStringList  = Library.getFilesDirectories(path)
+        const rootFiles: StringList = filesDirectories["files"]
+        if (!(Container.configName in rootFiles)) {
+
+            const rootDirectories: StringList = filesDirectories["directories"]
+            data =
+            {
+                type: "folder",
+                description: description,
+                folders: rootDirectories
+                                .filter(entry => Container.isType(`${path}/${entry}`, "folder")),
+                documents: rootDirectories
+                                .filter(entry => Container.isType(`${path}/${entry}`, "document"))
+            };
+            Library.createJson(data, `${path}/${Container.configName}`);
+        } else {
+            data = Library.readJson(path) as ContainerConfig
+        }
+        return data as ContainerConfig
+    }
+
+    public static isType(path: string, type: string) {
+        const rootFiles: StringList = Library.getFilesDirectories(path)["files"]
+
+        if (!(Container.configName in rootFiles)) {
+            return false;
+        }
+        const content: RecordAny = Library.readJson(`${path}/${Container.configName}`)
+        if (("type" in content)&&(content["type"]===type)) {
+            return true;
+        }
+        return false;
     }
 
 
